@@ -18,8 +18,6 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let state,
     busy = false,
-    muted = false,
-    sound,
     notice = '',
     pending;
   const safe = (v) =>
@@ -56,45 +54,11 @@
       localStorage.setItem(key, JSON.stringify(state));
       if (!notice) $('status').textContent = state.pages.length ? 'Сохранено в этом браузере' : '';
     } catch {
-      notice = 'Автосохранение недоступно. Скачайте дневник.';
+      notice = 'Автосохранение недоступно. Сохраните партию в JSON.';
     }
     if (notice) $('status').textContent = notice;
   }
-  function fx(roll = false) {
-    if (muted || !window.AudioContext) return;
-    try {
-      sound ??= new AudioContext();
-      if (sound.state === 'suspended') sound.resume().catch(() => {});
-      const buffer = sound.createBuffer(1, Math.floor(sound.sampleRate * 0.16), sound.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-      const play = (delay, freq, gain, duration) => {
-        const src = sound.createBufferSource(),
-          filter = sound.createBiquadFilter(),
-          amp = sound.createGain();
-        const t = sound.currentTime + delay;
-        src.buffer = buffer;
-        filter.type = 'bandpass';
-        filter.frequency.value = freq;
-        filter.Q.value = roll ? 3 : 0.8;
-        amp.gain.setValueAtTime(gain, t);
-        amp.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-        src.connect(filter).connect(amp).connect(sound.destination);
-        src.start(t);
-        src.stop(t + duration);
-      };
-      if (roll)
-        [0.19, 0.23, 0.265, 0.29, 0.34, 0.363, 0.41, 0.49, 0.51, 0.55, 0.63, 0.7, 0.76, 0.81].forEach(
-          (t, i) => play(t, 670 + ((i * 373) % 1270), 0.65 - i * 0.036, 0.066),
-        );
-      else {
-        play(0, 2300, 0.095, 0.15);
-        play(0.068, 1180, 0.12, 0.09);
-      }
-    } catch {
-      /* Звук не влияет на переходы. */
-    }
-  }
+  const play = createPlayer(key, icon);
   function intro() {
     return split(
       `<div class="portrait"><img src="assets/tunku.webp" alt="Тунку Ватоко у борта"></div>
@@ -143,9 +107,10 @@
       ${btn('large', cursed ? 'Узнать масштаб' : 'Открыть старшую', 'arrow')}`;
     } else if (state.phase === 'write') {
       right = writing(p.text, false, !!cursed);
-    } else if (state.phase === 'choose') {
-      right = `${cut('✦')}${title('Следующий порт')}<p>Куда вы держали путь? Этот остров канул в Море. Выберите его, чтобы вычеркнуть из списка.</p>
-      <div id="selectPort">${pickPage(0)}</div>`;
+    } else if (state.phase === 'doom') {
+      right = `${cut('✦')}${title('Следующий порт')}${A.eye}
+      <p class="lead">Речь произнесена. Бросьте шесть кубиков, чтобы узнать, к какому острову держала путь Тунку. Когда она доберётся до него, там останется лишь Море.</p>
+      ${btn('doom', 'Бросить кубики', 'dice')}`;
     } else if (state.phase === 'loss') {
       const dead = port(p.losses[0].port);
       left = `${caption('Остров погиб')}${title('<s>' + dead.name + '</s>')}${photo(dead.id, dead.name, 'dead')}<p class="ink">Я шла сюда из порта ${n.name}. На месте острова осталась одна вода.</p>${cursed}`;
@@ -159,19 +124,12 @@
     }
     return split(left, right);
   }
-  function pickPage(index) {
-    const first = index * 8;
-    const list = ports.slice(first, first + 8);
-    const free = V.free(state);
-    return `<div class="pick">${list.map((x) => `<button data-do="pick" data-id="${x.id}" ${free.includes(x.id) ? '' : 'disabled'}><span>${pad(x.id)}</span> ${x.id === getPage().port ? x.name + ' · здесь' : V.lost(state).includes(x.id) ? '<s>' + x.name + '</s>' : x.name}</button>`).join('')}</div>
-    <div class="pages">${[0, 1, 2, 3].map((i) => `<button data-do="range" class="${i === index ? 'selected' : ''}" data-id="${i}">${pad(i * 8 + 6)}–${Math.min(i * 8 + 13, 36)}</button>`).join('')}</div>`;
-  }
   function writing(value, loss, marked) {
-    return `${title(loss ? 'Гибель порта' : 'Моя речь')}
+    return `<div class="write-head">${title(loss ? 'Гибель порта' : 'Моя речь')}<button data-do="expand" class="expand" title="Открыть большой лист">На весь лист ↗</button></div>
     ${!loss ? `<div class="hints" aria-label="Подсказки">${W.hints.map((s) => `<span>${s}</span>`).join('')}</div>` : ''}
     ${marked ? '<div class="warning">Вплетите предчувствие гибели в речь.</div>' : ''}
     <textarea id="note" class="ink ruled" aria-label="${loss ? 'Запись о гибели' : 'Текст пророчества'}" placeholder="${loss ? 'Мы искали огни порта…' : 'В эту вахту…'}" spellcheck="true">${safe(value)}</textarea>
-    ${btn(loss ? 'loss' : 'write', loss ? 'Завершить запись' : marked ? 'Выбрать гибнущий порт' : state.pages.length === V.last ? 'Завершить дневник' : 'Завершить запись', 'pen')}`;
+    ${btn(loss ? 'loss' : 'write', loss ? 'Завершить запись' : marked ? 'Завершить речь' : state.pages.length === V.last ? 'Завершить дневник' : 'Завершить запись', 'pen')}`;
   }
   function render() {
     const p = getPage(),
@@ -179,13 +137,14 @@
       pre = !p;
     $('spread').innerHTML = pre ? intro() : state.phase === 'end' ? end() : layout(p);
     $('spread').dataset.phase = pre ? 'intro' : state.phase;
-    $('dice').innerHTML = A.dice(p?.dice || [3, 5, 1, 6, 2, 4]);
-    $('dice').disabled = state.phase !== 'roll';
-    $('dice').setAttribute(
-      'aria-label',
-      p ? `Кубики ${p.dice.join(', ')}. Сумма ${p.port}` : 'Бросить шесть кубиков',
-    );
-    $('sum').textContent = pre ? '' : `= ${p.port}`;
+    const result = who();
+    const doomed = state.phase === 'doom';
+    $('dice').innerHTML = A.dice(result?.dice || [3, 5, 1, 6, 2, 4]);
+    $('dice').dataset.do = doomed ? 'doom' : 'roll';
+    $('dice').disabled = !doomed && state.phase !== 'roll';
+    $('dice').setAttribute('aria-label', doomed ? 'Бросить кубики для погибшего порта' :
+      result?.dice ? `Кубики ${result.dice.join(', ')}. Сумма ${result.port}` : 'Бросить шесть кубиков');
+    $('sum').textContent = result?.dice ? `= ${result.port}` : '';
     for (const id of ['small', 'large']) $(id).innerHTML = A.deck(id, state[id].length, state.phase === id);
     $('meter').innerHTML =
       `<button class="register" data-do="journal">${cut(icon('pen'))}<span>Пророчества <b>${speechCount()} / 16</b></span><span>Гибель портов <b>${V.lost(state).length} / 2</b></span></button>`;
@@ -203,19 +162,39 @@
         save();
       };
     }
-    $('sound').innerHTML = icon(muted ? 'mute' : 'sound') + (muted ? 'Без звука' : 'Звук');
-    $('sound').setAttribute('aria-pressed', String(!muted));
   }
-  async function advance(action, arg) {
+  function expandNote() {
+    const field = $('note');
+    const page = getPage();
+    const loss = state.phase === 'loss';
+    const name = port(who().port).name;
+    modal(name, `<div class="write-context">${loss ? 'Гибель порта' :
+      page.cards.map(c => c[0] + ' ' + A.meaning(c)).join(' · ') + ' · ' + A.meaning(page.face) + (page.jokers.length ? ' · Джокер' : '')}</div>
+      <textarea class="ink ruled" id="longNote" aria-label="Запись на весь лист" placeholder="${field.placeholder}"></textarea>
+      ${btn('close','К развороту','book')}`, 'long-sheet');
+    const note = $('longNote');
+    note.value = field.value;
+    note.oninput = () => {
+      field.value = note.value;
+      field.oninput();
+    };
+    note.focus();
+    note.setSelectionRange(field.selectionStart, field.selectionEnd);
+    dialog.addEventListener('close', () => {
+      field.focus({ preventScroll: true });
+      field.setSelectionRange(note.selectionStart, note.selectionEnd);
+      if (note.selectionEnd === note.value.length) field.scrollTop = field.scrollHeight;
+    }, { once: true });
+  }
+  async function advance(action) {
     if (busy || action !== state.phase) return;
     busy = true;
     const carried = getPage()?.cards.length || 0;
     try {
-      V.next(state, action, arg);
+      V.next(state, action);
       save();
-      const p = getPage();
-      if (action === 'roll' && !reduced.matches) {
-        $('dice').innerHTML = A.dice(p.dice);
+      if ((action === 'roll' || action === 'doom') && !reduced.matches) {
+        $('dice').innerHTML = A.dice(who().dice);
         $('sum').textContent = '';
         $('table').classList.add('rolling');
         await Promise.allSettled(A.tumble($('dice')));
@@ -236,7 +215,7 @@
                   },
                   { transform: 'translate(0) rotateY(0)', opacity: 1 },
                 ],
-                { duration: 420, delay: i * 100, easing: 'ease-out', fill: 'backwards' },
+                { duration: 420, delay: i * 160, easing: 'ease-out', fill: 'backwards' },
               ).finished;
             }),
           );
@@ -273,6 +252,7 @@
     `<nav>${Object.entries(tabs)
       .map(([id, name]) => btn(id, name, '', id === t ? 'current' : ''))
       .join('')}</nav>`;
+  const directory = createDirectory({ ports, modal, safe, btn, sources: SOURCES, showList: () => guide('people') });
   function listPorts(q = '') {
     const normal = (str) =>
       str
@@ -290,16 +270,16 @@
         .join('') || '<p>Такого порта нет.</p>'
     );
   }
-  function portDetails(id, pick = false) {
+  function portDetails(id) {
     if (id === 37) return guide('world');
     const n = port(id),
       sightings = state.pages.flatMap((p, i) => (p.port === id ? [i + 1] : []));
     modal(
       n.name,
       `${caption(region(n) + (V.lost(state).includes(id) ? ' · Остров погиб' : ''))}<img class="view" src="assets/ports/${id}.webp" alt="${n.name}">
-    <h3>${n.title}</h3><p>${n.story}</p><h3>Слухи у причала</h3><p>${n.rumor}</p>
+    ${directory.portArticle(n)}
     ${sightings.length ? `<p>Вахты в порту — ${sightings.join(', ')}</p>` : ''}
-    ${pick ? `<button class="primary" data-do="sink" data-id="${id}">Вычеркнуть порт ${n.name}</button>` : btn('ports', 'Все порты', 'book', 'minor')}`,
+    ${btn('ports', 'Все порты', 'book', 'minor')}`,
       'detail',
     );
   }
@@ -312,7 +292,7 @@
           'Джокер',
           'Прол',
           'Катастрофа',
-          'Отразите предчувствие беды в этой речи. Следом выберите другой порт и опишите, как он исчез вместе с островом.',
+          'Отразите предчувствие беды в этой речи. После речи бросьте кубики ещё раз. Опишите гибель выпавшего порта и острова.',
         ]
       : W.suits[s];
     modal(
@@ -327,7 +307,8 @@
     let body = '';
     if (tab === 'ports')
       body = `<input type="search" id="search" placeholder="Поиск по порту, номеру или региону" aria-label="Найти порт"><div class="tiles" id="tiles">${listPorts()}</div>`;
-    if (tab === 'people' || tab === 'groups')
+    if (tab === 'people') body = directory.controls();
+    if (tab === 'groups')
       body = `<div class="articles">${W[tab].map(([n, t]) => `<section><h3>${n}</h3><p>${t}</p></section>`).join('')}</div>`;
     if (tab === 'scale')
       body =
@@ -361,11 +342,12 @@
     <ol><li>Бросьте шесть кубиков. Корабль на грани означает шестёрку. Сумма укажет порт. В живые порты можно вернуться, погибшие выпадают из маршрута.</li>
     <li>Откройте три карты слева. Читайте масти по очереди. Повторите тему, если она выпала дважды. Третья карта перейдёт в следующую вахту первой.</li>
     <li>Карта справа определяет масштаб. Нажмите на карту, чтобы прочесть её смысл.</li>
-    <li>Запишите речь от лица Тунку в правой части книжки. Шесть подсказок напоминают, о чём стоит оставить по предложению. Длину выбираете вы.</li></ol>
-    <h3>Джокер</h3><p>Отразите предчувствие беды в нынешней речи. После неё выберите следующий порт. Море уже поглотило остров. Вычеркните его и оставьте отдельную запись, затем продолжайте путь.</p>
+    <li>Запишите речь от лица Тунку в правой части книжки. Шесть подсказок напоминают, о чём стоит оставить по предложению. Длину выбираете вы. Для длинного текста откройте «На весь лист».</li></ol>
+    <h3>Джокер</h3><p>Отразите предчувствие беды в нынешней речи. После речи снова бросьте шесть кубиков. Следующий порт погибнет вместе с островом. Кубики исключают нынешний и уже погибшие порты. Запишите утрату отдельно, затем продолжайте путь.</p>
     <p>В этой версии два джокера подмешаны перед двумя разными речами из первых пятнадцати. За джокером всегда идёт карта масштаба. Шестнадцатая речь завершает путешествие.</p>
-    <h3>Как сохранить записи</h3><p>Игра сохраняется в этом браузере. В «Дневнике» можно перечитать записи, распечатать их или скачать файл партии для переноса.</p>`;
+    <h3>Как сохранить записи</h3><p>Игра сохраняется в этом браузере. В «Дневнике» можно перечитать записи, распечатать их или скачать их в TXT. Для переноса самой игры с колодами сохраните JSON. В окне печати выберите сохранение в PDF.</p>`;
     modal('Энциклопедия', tabbar(tab) + body);
+    if (tab === 'people') directory.bind();
     if (tab === 'ports')
       $('search').oninput = (e) => {
         $('tiles').innerHTML = listPorts(e.target.value);
@@ -375,14 +357,16 @@
     const name = port(p.port).name;
     return `<section class="record">${caption('Вахта ' + pad(p.no) + (p.loss ? ' · Гибель порта' : ' · Пророчество'))}${title(p.loss ? `<s>${name}</s>` : name)}
     ${photo(p.port, name, p.loss ? 'dead' : '')}
-    ${p.loss ? '' : `<p>${p.dice.join(' + ')} = ${p.port}</p><p>${p.cards.map((c) => c + ' ' + A.meaning(c)).join(' → ')}${p.face ? ' · ' + p.face + ' ' + A.meaning(p.face) : ''}${p.jokers.length ? ' · Джокер' : ''}</p>`}
+    ${p.dice ? `<p>${p.dice.join(' + ')} = ${p.port}</p>` : ''}
+    ${p.loss ? '' : `<p>${p.cards.map((c) => c + ' ' + A.meaning(c)).join(' → ')}${p.face ? ' · ' + p.face + ' ' + A.meaning(p.face) : ''}${p.jokers.length ? ' · Джокер' : ''}</p>`}
     <div class="ink">${safe(p.text) || '…'}</div></section>`;
   }
   function journal() {
     const pages = entries();
     modal(
       'Дневник',
-      `<div class="options">${btn('save', 'Скачать партию')}${btn('load', 'Загрузить', '', 'minor')}${btn('print', 'Печать / PDF', '', 'minor')}${btn('new', 'Начать заново', '', 'link')}</div>
+      `<div class="options">${btn('txt', 'Скачать TXT', 'pen')}${btn('print', 'Печать / PDF', 'book', 'primary')}</div>
+    <div class="game-files">${btn('save', 'Сохранить партию · JSON', '', 'text-btn')}${btn('load', 'Загрузить партию', '', 'text-btn')}${btn('new', 'Начать заново', '', 'link')}</div>
     ${pages.map((p, i) => row(`<span>${pad(i + 1)} &nbsp; ${p.loss ? '<s>' + port(p.port).name + '</s>' : port(p.port).name}</span> <small>${p.loss ? 'Гибель порта' : 'Речь ' + p.no}${!p.text.trim() ? ' · …' : ''}</small>`, 'read', i)).join('') || '<p>Первая вахта впереди. Здесь появятся ваши записи.</p>'}`,
     );
   }
@@ -432,26 +416,34 @@
     )
       dialog.close();
   });
+  async function printJournal() {
+    if (busy) return;
+    dialog.close();
+    busy = true;
+    try {
+      await JournalExport.print(entries());
+    } catch {
+      modal('Дневник', '<p>Не удалось подготовить листы для печати. Записи остались в дневнике.</p>' + btn('txt','Скачать TXT'));
+    } finally {
+      busy = false;
+    }
+  }
+  document.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.code === 'KeyP' && !event.altKey && !event.shiftKey) {
+      event.preventDefault();
+      if (!event.repeat) printJournal();
+    }
+  });
   document.addEventListener('click', async (e) => {
     const button = e.target.closest('button[data-do]');
     if (!button || button.disabled || busy) return;
     const { do: act, id } = button.dataset;
     if (act === state.phase) {
-      fx(act === 'roll');
+      play(act, 3 - (getPage()?.cards.length || 0));
       await advance(act);
       return;
     }
-    if (act === 'sound') {
-      muted = !muted;
-      try {
-        localStorage.setItem(key + '.mute', String(muted));
-      } catch {}
-      $('sound').innerHTML = icon(muted ? 'mute' : 'sound') + (muted ? 'Без звука' : 'Звук');
-      $('sound').setAttribute('aria-pressed', String(!muted));
-      fx();
-      return;
-    }
-    fx();
+    play(act === 'music' || act === 'sound' ? act : null);
     if (Object.hasOwn(tabs, act)) return guide(act);
     switch (act) {
       case 'ency':
@@ -464,15 +456,23 @@
       case 'close':
         dialog.close();
         break;
-      case 'range':
-        $('selectPort').innerHTML = pickPage(+id);
+      case 'expand':
+        expandNote();
         break;
-      case 'pick':
-        portDetails(+id, true);
+      case 'directory':
+        directory.open({place:id === 'any' ? 'any' : port(+id).name});
         break;
-      case 'sink':
-        dialog.close();
-        await advance('choose', +id);
+      case 'person':
+        directory.person(+id, button.dataset.from);
+        break;
+      case 'placeLink':
+        directory.open({place:id});
+        break;
+      case 'tagLink':
+        directory.open({tag:id});
+        break;
+      case 'resetFilters':
+        directory.open();
         break;
       case 'port':
         portDetails(+id);
@@ -485,6 +485,9 @@
         break;
       case 'read':
         read(+id);
+        break;
+      case 'txt':
+        JournalExport.text(entries());
         break;
       case 'save':
         download();
@@ -504,15 +507,12 @@
         render();
         break;
       case 'print':
-        dialog.close();
-        $('print').innerHTML = '<h1>Оно шепчет</h1>' + entries().map(pageText).join('');
-        window.print();
+        await printJournal();
         break;
     }
   });
   document.querySelectorAll('[data-icon]').forEach((x) => (x.innerHTML = icon(x.dataset.icon)));
   try {
-    muted = localStorage.getItem(key + '.mute') === 'true';
     const json = localStorage.getItem(key);
     state = json ? V.restore(json) : V.create();
   } catch {

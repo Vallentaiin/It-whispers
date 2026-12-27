@@ -10,6 +10,10 @@
   <script defer src="world.js"></script>
   <script defer src="game.js"></script>
   <script defer src="table.js"></script>
+  <script defer src="atlas.js"></script>
+  <script defer src="audio.js"></script>
+  <script defer src="directory.js"></script>
+  <script defer src="journal.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -25,7 +29,7 @@
       <section id="book" aria-label="Записная книжка"><div id="spread"></div></section>
       <aside class="right"><div id="large"></div><div id="info"></div></aside>
     </main>
-    <footer><button data-do="how"><i data-icon="help"></i> Как играть</button><span id="status" role="status"></span><button data-do="sound" id="sound" aria-label="Звук"></button></footer>
+    <footer><button data-do="how"><i data-icon="help"></i> Как играть</button><span id="status" role="status"></span><div class="mixer"><button data-do="music" id="music"></button><button data-do="sound" id="sound"></button></div></footer>
   </div>
   <dialog id="dialog" aria-labelledby="modalTitle"></dialog>
   <input hidden type="file" id="load" accept=".json,application/json">

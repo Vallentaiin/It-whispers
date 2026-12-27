@@ -4,9 +4,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
-const types = { '.ttf': 'font/ttf', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
+const types = { '.mp3': 'audio/mpeg', '.ttf': 'font/ttf', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 function data(f) {
   return `data:${types[path.extname(f)]};base64,${fs.readFileSync(path.join(root, f)).toString('base64')}`;
+}
+const recordings = {};
+for (const name of ['tide', 'dice', 'cards1', 'cards2', 'cards3']) {
+  const f = 'assets/audio/' + name + '.mp3';
+  recordings[f] = data(f);
 }
 const pics = {};
 for (const dir of ['assets/ports', 'assets/faces', 'assets']) {
@@ -38,11 +43,11 @@ const html = read('index.html')
   .replace(
     '</body>',
     () => `<template id="font-licenses"><pre>${licenses.replaceAll('&', '&amp;').replaceAll('<', '&lt;')}</pre></template>
-<script>const illustrations=${JSON.stringify(pics)};</script>
+<script>const recordings=${JSON.stringify(recordings)};const illustrations=${JSON.stringify(pics)};</script>
 ${scripts.join('\n')}
 </body>`,
   );
-if (scripts.length !== 4 || !html.includes('<style>') || html.includes('src="assets/'))
+if (scripts.length !== 8 || !html.includes('<style>') || html.includes('src="assets/'))
   throw Error('Проверьте состав переносимого файла');
 const dir = path.join(root, 'release');
 fs.mkdirSync(dir, { recursive: true });

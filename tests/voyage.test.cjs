@@ -23,7 +23,7 @@ test('Шесть кубиков дают правильные крайние с�
 });
 test('Возможны возвращение и гибель знакомого порта, но не места текущей речи', () => {
   const s = V.create(() => 0);
-  const six = () => V.next(s, 'roll', null, () => 0);
+  const six = () => V.next(s, 'roll', () => 0);
   const take = () => {
     V.next(s, 'small');
     V.next(s, 'large');
@@ -37,19 +37,34 @@ test('Возможны возвращение и гибель знакомого
   six();
   assert.equal(V.active(s).port, 6);
   take();
-  assert.equal(s.phase, 'choose');
-  assert.throws(() => V.next(s, 'choose', 6));
-  V.next(s, 'choose', 8);
-  V.active(s).losses[0].text = 'Пусто';
-  V.next(s, 'loss');
-  V.next(s, 'roll', null, () => 0.99);
-  take();
+  assert.equal(s.phase, 'doom');
+  const old = { ...s, version: 1, phase: 'choose' };
+  assert.deepEqual(V.restore(saved(old)), s);
   assert.throws(() => V.next(s, 'choose', 8));
-  V.next(s, 'choose', 6);
+  V.next(s, 'doom', () => 0);
+  const loss = V.active(s).losses[0];
+  assert.equal(loss.port, 7);
+  assert.equal(loss.dice.length, 6);
+  assert.throws(() => V.next(s, 'doom'));
+  const historical = JSON.parse(saved(s));
+  historical.version = 1;
+  delete V.active(historical).losses[0].dice;
+  const legacy = V.restore(saved(historical));
+  assert.equal(V.active(legacy).losses[0].dice, null);
+  assert.deepEqual(V.restore(saved(legacy)), legacy);
+  loss.port++;
+  assert.throws(() => V.restore(saved(s)));
+  loss.port--;
+  loss.text = 'Пусто';
+  V.next(s, 'loss');
+  V.next(s, 'roll', () => 0.99);
+  take();
+  V.next(s, 'doom', () => 0);
+  assert.deepEqual(V.lost(s), [7, 6]);
   V.active(s).losses[0].text = 'Второй остров';
   V.next(s, 'loss');
   six();
-  assert.equal(V.active(s).port, 7);
+  assert.equal(V.active(s).port, 8);
 });
 test('Речи и утраты не смешиваются. Перезапуск на любом шаге сохраняет карты и черновики', () => {
   for (let run = 0; run < 50; run++) {
@@ -77,7 +92,7 @@ test('Речи и утраты не смешиваются. Перезапуск
       }
       const restored = V.restore(saved(s));
       assert.deepEqual(restored, s);
-      s = V.next(restored, s.phase, V.free(s)[0]);
+      s = V.next(restored, s.phase);
     }
     assert.equal(s.phase, 'end');
     assert.equal(count, 16);

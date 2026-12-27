@@ -13,7 +13,7 @@ const Voyage = (() => {
   const lost = (s) => s.pages.flatMap((p) => p.losses.map((l) => l.port));
   const free = (s) => {
     const taken = new Set(lost(s));
-    if (s.phase === 'choose') taken.add(active(s).port);
+    if (s.phase === 'doom') taken.add(active(s).port);
     return Array.from({ length: 31 }, (_, i) => 6 + i).filter((id) => !taken.has(id));
   };
   function shuffle(cards, rng) {
@@ -58,9 +58,14 @@ const Voyage = (() => {
     const deck = shuffle(large.slice(0, last), rng).flatMap((card, i) =>
       marked.includes(i) ? [JOKERS[marked.indexOf(i)], card] : [card],
     );
-    return { version: 1, phase: 'roll', small: shuffle(small, rng), large: deck, pages: [] };
+    return { version: 2, phase: 'roll', small: shuffle(small, rng), large: deck, pages: [] };
   }
-  function next(s, action, arg, rng = Math.random) {
+  function recordLoss(s, entry) {
+    if (s.phase !== 'doom' || !free(s).includes(entry.port)) throw Error('Этот порт недоступен');
+    active(s).losses.push(entry);
+    s.phase = 'loss';
+  }
+  function next(s, action, rng = Math.random) {
     if (action !== s.phase || s.phase === 'end') throw Error('Ход уже сделан');
     const page = active(s);
     switch (action) {
@@ -91,13 +96,13 @@ const Voyage = (() => {
       }
       case 'write':
         if (!page.text.trim()) throw Error('Запишите пророчество');
-        s.phase = page.jokers.length ? 'choose' : after(s);
+        s.phase = page.jokers.length ? 'doom' : after(s);
         break;
-      case 'choose':
-        if (!free(s).includes(arg)) throw Error('Этот порт недоступен');
-        page.losses.push({ port: arg, text: '' });
-        s.phase = 'loss';
+      case 'doom': {
+        const dice = roll(free(s), rng);
+        recordLoss(s, { port: sum(dice), dice, text: '' });
         break;
+      }
       case 'loss':
         if (!page.losses.at(-1).text.trim()) throw Error('Оставьте запись о гибели порта');
         s.phase = after(s);
@@ -116,21 +121,26 @@ const Voyage = (() => {
     const invalid = () => {
       throw Error('Не удалось прочитать этот дневник');
     };
-    if (s.version !== 1 || !Array.isArray(s.pages) || s.pages.length > last) invalid();
+    if (![1, 2].includes(s.version) || !Array.isArray(s.pages) || s.pages.length > last) invalid();
+    const validRoll = ({dice, port}) => Array.isArray(dice) && dice.length === 6 &&
+      dice.every((d) => Number.isInteger(d) && d >= 1 && d <= 6) && sum(dice) === port;
+    // В первой версии карта погибшего острова выбиралась вручную. Исторический бросок не придумываем.
+    if (s.version === 1) {
+      if (s.phase === 'choose') s.phase = 'doom';
+      for (const p of s.pages) for (const l of p.losses) l.dice = null;
+      s.version = 2;
+    }
     const a = [],
       b = [];
     for (const [i, p] of s.pages.entries()) {
       if (
-        !Array.isArray(p.dice) ||
-        p.dice.length !== 6 ||
-        !p.dice.every((d) => Number.isInteger(d) && d >= 1 && d <= 6) ||
-        sum(p.dice) !== p.port ||
+        !validRoll(p) ||
         typeof p.text !== 'string' ||
         !Array.isArray(p.cards) ||
         !Array.isArray(p.jokers) ||
         !p.jokers.every((j) => JOKERS.includes(j)) ||
         !Array.isArray(p.losses) ||
-        p.losses.some((l) => typeof l.text !== 'string') ||
+        p.losses.some((l) => typeof l.text !== 'string' || (l.dice !== null && !validRoll(l))) ||
         (i && p.cards[0] !== s.pages[i - 1].cards[2]) ||
         (p.face !== null && !FACES.includes(p.face[1]))
       )
@@ -171,8 +181,7 @@ const Voyage = (() => {
       if (q.face !== p.face || !same(q.jokers, p.jokers)) invalid();
       if (check.phase === 'write' && (!incomplete || s.phase !== 'write')) next(check, 'write');
       for (const [j, l] of p.losses.entries()) {
-        next(check, 'choose', l.port);
-        q.losses[j].text = l.text;
+        recordLoss(check, l);
         if (!incomplete || j !== p.losses.length - 1 || s.phase !== 'loss') next(check, 'loss');
       }
     }
