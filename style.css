@@ -552,7 +552,49 @@ s {
   border: none;
   resize: none;
   overflow: auto;
-  scrollbar-width: thin;
+}
+/* Полозья из тёмной латуни и ползунок с золотым ромбом. */
+@media (forced-colors: none) {
+  :is(html, dialog, .ruled) {
+    scrollbar-color: #82502f #e3c18e;
+    scrollbar-width: thin;
+  }
+  @supports selector(::-webkit-scrollbar) {
+    :is(html, dialog, .ruled) {
+      scrollbar-color: auto;
+      scrollbar-width: auto;
+    }
+    :is(html, dialog, .ruled)::-webkit-scrollbar {
+      width: 14px;
+      height: 14px;
+    }
+    :is(html, dialog, .ruled)::-webkit-scrollbar-button {
+      display: none;
+    }
+    :is(html, dialog, .ruled)::-webkit-scrollbar-track {
+      background: linear-gradient(90deg, transparent 4px, #87562f 4px, #593721 6px,
+        #c39758 7px, #593721 8px, #87562f 10px, transparent 10px) center / 14px 100% no-repeat;
+      margin-block: 4px;
+    }
+    :is(html, dialog, .ruled)::-webkit-scrollbar-thumb {
+      min-height: 36px;
+      border: 1px solid #553019;
+      border-radius: 8px;
+      background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 26'%3E%3Cpath fill='%23ffe296' d='M5 0l1 5H4zM5 26l1-5H4zM5 6l4 7-4 7-4-7z'/%3E%3Cpath fill='%23614120' d='M5 9l2 4-2 4-2-4z'/%3E%3C/svg%3E") center/10px 26px no-repeat,
+        linear-gradient(90deg, #55351e, #995826 22%, #815128 55%, #543018);
+      box-shadow: inset 0 0 0 1px #e3af5e, inset 0 3px 4px #ffdb8077, inset 0 -3px 4px #2c1822aa;
+    }
+    :is(html, dialog, .ruled)::-webkit-scrollbar-thumb:hover {
+      background-color: #f2bf75;
+      background-blend-mode: normal, soft-light;
+    }
+    :is(html, dialog, .ruled)::-webkit-scrollbar-thumb:active {
+      background-color: #206464;
+      background-blend-mode: normal, luminosity;
+    }
+    :is(html, dialog, .ruled)::-webkit-scrollbar-corner { background: transparent; }
+  }
 }
 #note::placeholder {
   color: #635271c2;
@@ -1034,15 +1076,10 @@ nav button.current {
   border-radius: 3px;
   margin-bottom: 1em;
 }
-.tiles,
-.articles {
+.tiles {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 1em;
-}
-.articles {
-  grid-template-columns: 1fr 1fr;
-  gap: 0 2em;
 }
 .tile {
   text-align: left;
@@ -1364,9 +1401,6 @@ nav button.current {
     font-size: 16px;
     padding: 1em;
   }
-  .articles {
-    grid-template-columns: 1fr;
-  }
   .tiles {
     grid-template-columns: 1fr 1fr;
   }
@@ -1419,6 +1453,16 @@ nav button.current {
 .filters {
   display:grid; grid-template-columns: 1fr 1fr 1.15fr 1fr; gap:.5em; margin:.8em 0;
 }
+.group-title { display:flex; align-items:baseline; justify-content:space-between; gap:.35em; flex-wrap:wrap; }
+.group-title h3 { margin:0; font-size:1.35em; }
+.group-title a { font:16px Cond; }
+.group-filters { grid-template-columns:1.1fr 1.25fr 1fr 1fr; }
+.content .motto { font:24px/1.2 Hand; color:#5f3b2b; text-align:center; }
+.article .counts { flex-wrap:wrap; gap:.4em; }
+.article .modal-head h2 { overflow-wrap:anywhere; }
+.article .modal-head button { flex:none; }
+.article [data-back] { text-align:left; }
+.article-foot {margin-top:1.5em; border-top:1px solid #955c423d; padding-top:.9em;}
 .filters :is(select,input) {
   min-width:0; width:100%; color:#332431; background:#fff3d6; padding:.55em;
   font: 16px Cond; border:1px solid #977144; border-radius:4px;
@@ -1439,6 +1483,14 @@ nav button.current {
 .facts dt {color:#863828;font: .94em Cond;}
 .facts dd {margin:0;}
 @media (max-width:740px) { .filters {grid-template-columns:1fr 1fr;} }
+@media (max-width: 450px) {
+  .group-filters :is(#findGroup,#area) {grid-column:1 / -1;}
+  .filters select {padding-inline:.25em;}
+}
+@media (max-width: 360px) {
+  .filters {grid-template-columns:1fr;}
+  .counts {flex-wrap:wrap;gap:.45em;}
+}
 @media (max-width:560px) {
   .people-grid {grid-template-columns:1fr;}
   .facts {grid-template-columns:auto;gap:.1em;}

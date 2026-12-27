@@ -252,7 +252,29 @@
     `<nav>${Object.entries(tabs)
       .map(([id, name]) => btn(id, name, '', id === t ? 'current' : ''))
       .join('')}</nav>`;
-  const directory = createDirectory({ ports, modal, safe, btn, sources: SOURCES, showList: () => guide('people') });
+  const directory = createDirectory({ ports, modal, safe, btn, dialog, coalitions: Coalitions,
+    sources: SOURCES, showList: guide });
+  // Храним только путь между статьями, без копий иллюстраций и содержимого диалога.
+  const trail = [];
+  function showArticle(type, id) {
+    if (!dialog.open || !dialog.classList.contains('article')) trail.length = 0;
+    const seen = trail.findIndex(entry => entry.type === type && entry.id === id);
+    if (seen >= 0) trail.length = seen + 1;
+    else {
+      if (trail.length) trail.at(-1).top = dialog.scrollTop;
+      trail.push({ type, id, top: 0 });
+    }
+    const previous = trail.at(-2);
+    const back = previous ? `<button class="text-btn" data-do="${previous.type}" data-id="${previous.id}"
+      data-back>← ${safe(previous.name)}</button>` : '';
+    const current = trail.at(-1);
+    if (type === 'port') portDetails(+id, back);
+    if (type === 'person') directory.person(+id, back);
+    if (type === 'group') directory.groupDetails(id, back);
+    dialog.classList.add('article');
+    current.name = $('modalTitle').textContent;
+    dialog.scrollTop = current.top;
+  }
   function listPorts(q = '') {
     const normal = (str) =>
       str
@@ -270,13 +292,12 @@
         .join('') || '<p>Такого порта нет.</p>'
     );
   }
-  function portDetails(id) {
-    if (id === 37) return guide('world');
+  function portDetails(id, back) {
     const n = port(id),
       sightings = state.pages.flatMap((p, i) => (p.port === id ? [i + 1] : []));
     modal(
       n.name,
-      `${caption(region(n) + (V.lost(state).includes(id) ? ' · Остров погиб' : ''))}<img class="view" src="assets/ports/${id}.webp" alt="${n.name}">
+      `${back}${caption(region(n) + (V.lost(state).includes(id) ? ' · Остров погиб' : ''))}<img class="view" src="assets/ports/${id}.webp" alt="${n.name}">
     ${directory.portArticle(n)}
     ${sightings.length ? `<p>Вахты в порту — ${sightings.join(', ')}</p>` : ''}
     ${btn('ports', 'Все порты', 'book', 'minor')}`,
@@ -308,8 +329,7 @@
     if (tab === 'ports')
       body = `<input type="search" id="search" placeholder="Поиск по порту, номеру или региону" aria-label="Найти порт"><div class="tiles" id="tiles">${listPorts()}</div>`;
     if (tab === 'people') body = directory.controls();
-    if (tab === 'groups')
-      body = `<div class="articles">${W[tab].map(([n, t]) => `<section><h3>${n}</h3><p>${t}</p></section>`).join('')}</div>`;
+    if (tab === 'groups') body = directory.groupControls();
     if (tab === 'scale')
       body =
         `<p>Старшая карта показывает, чью судьбу изменит пророчество. Вот как один случай на Те’Ранге может разрастись от семейного спора до дела всего Союза.</p>` +
@@ -348,6 +368,7 @@
     <h3>Как сохранить записи</h3><p>Игра сохраняется в этом браузере. В «Дневнике» можно перечитать записи, распечатать их или скачать их в TXT. Для переноса самой игры с колодами сохраните JSON. В окне печати выберите сохранение в PDF.</p>`;
     modal('Энциклопедия', tabbar(tab) + body);
     if (tab === 'people') directory.bind();
+    if (tab === 'groups') directory.bindGroups();
     if (tab === 'ports')
       $('search').oninput = (e) => {
         $('tiles').innerHTML = listPorts(e.target.value);
@@ -462,8 +483,17 @@
       case 'directory':
         directory.open({place:id === 'any' ? 'any' : port(+id).name});
         break;
+      case 'groupTag':
+        directory.openGroups(id);
+        break;
+      case 'resetGroups':
+        directory.openGroups();
+        break;
       case 'person':
-        directory.person(+id, button.dataset.from);
+      case 'group':
+      case 'port':
+        if (act === 'port' && +id === 37) guide('world');
+        else showArticle(act, id);
         break;
       case 'placeLink':
         directory.open({place:id});
@@ -473,9 +503,6 @@
         break;
       case 'resetFilters':
         directory.open();
-        break;
-      case 'port':
-        portDetails(+id);
         break;
       case 'card':
         cardDetails(id);

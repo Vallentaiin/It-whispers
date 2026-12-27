@@ -47,7 +47,7 @@ const html = read('index.html')
 ${scripts.join('\n')}
 </body>`,
   );
-if (scripts.length !== 8 || !html.includes('<style>') || html.includes('src="assets/'))
+if (!scripts.length || !html.includes('<style>') || html.includes('src="assets/') || /<script\b[^>]*\bsrc=/.test(html))
   throw Error('Проверьте состав переносимого файла');
 const dir = path.join(root, 'release');
 fs.mkdirSync(dir, { recursive: true });

@@ -30,6 +30,10 @@
 
 При выборе порта показаны связи из досье и упоминания в статье самого порта. «В любом порту» выводит странствующих персонажей отдельно. Если странник упомянут и у конкретного острова, его можно исключить флажком «Скрыть тех, кто бывает в любом порту».
 
+В «Организациях» собраны 24 коалиции из [раздела 3.3 вики](https://spaceli.io/lbyF4aeGP6sQPsKgz0XI/s/-OfLpqHAtmHSS8NdPrR8/p/1K4ZxS9SzVAw4VaDcGdsuiluxPgQXDxkgTcMSGQpK72Q#h.wam0otx1ujjy). Ищите их по названию или имени персонажа, выбирайте область, оплот и метку. Оплоты за пределами маршрута доступны в фильтре. Для восьми объединений без постоянной базы есть пункт «Без оплота».
+
+Из статьи порта нажмите на название организации, чтобы узнать о её целях и связях. В досье персонажа такая ссылка находится в строке «Связи». Упоминание организации в досье само по себе ещё не означает членство. Стрелка вверху статьи вернёт к предыдущей записи. Фильтры справочника при этом сохраняются.
+
 Фоновая тема начинается после первого нажатия. «Музыка» и «Эффекты» переключаются независимо. Для броска и вытягивания одной, двух или трёх карт звучат разные записи.
 
 ## Договорённости этой версии
@@ -46,7 +50,6 @@
 - [Порты и гавани](https://spaceli.io/lbyF4aeGP6sQPsKgz0XI/s/-OfLpqHAtmHSS8NdPrR8/p/1keHQDtHrur43bmsC_IoW_s-kQUwargiPBIguz26SkkY#h.ujxm8he1na7k) и [популярные порты](https://spaceli.io/lbyF4aeGP6sQPsKgz0XI/s/-OfLpqHAtmHSS8NdPrR8/p/12ct5DX9ugF7ALfqSy-u6eEGDBNt_LSKLax7_N-3km3Y#h.ujxm8he1na7k)
 - [Персонажи](https://spaceli.io/lbyF4aeGP6sQPsKgz0XI/s/-OfLpqHAtmHSS8NdPrR8/p/1enFokwk1RoDTnFH5WzlG8XeKJ2wQ6riUWpBV9VV4tRw#h.1snnof9jppt0) и [объединения](https://spaceli.io/lbyF4aeGP6sQPsKgz0XI/s/-OfLpqHAtmHSS8NdPrR8/p/1K4ZxS9SzVAw4VaDcGdsuiluxPgQXDxkgTcMSGQpK72Q#h.wam0otx1ujjy)
 - Poiret One, Marck Script, Alegreya и Fira Sans Condensed распространяются с лицензиями в [assets/fonts](assets/fonts).
-
 - Инструментальная тема создана локально в ACE-Step 1.5. В неё добавлен шум прибоя. Длина цикла 97,5 секунды. Исходные звуки карт и кубиков созданы в Sound.
 
-Правила, колоды, восстановление партии и связи энциклопедии проверяет команда `node --test tests/voyage.test.cjs tests/atlas.test.cjs`. Игровые переходы находятся в `game.js`, статьи и поиск в `world.js`, `atlas.js` и `directory.js`, карты и кубики в `table.js`, звук в `audio.js`, экспорт в `journal.js`, интерфейс в `app.js` и `style.css`.
+Правила, колоды, восстановление партии и связи энциклопедии проверяет команда `node --test tests/voyage.test.cjs tests/atlas.test.cjs`. Игровые переходы находятся в `game.js`, статьи и поиск в `world.js`, `atlas.js`, `coalitions.js` и `directory.js`, карты и кубики в `table.js`, звук в `audio.js`, экспорт в `journal.js`, интерфейс в `app.js` и `style.css`.

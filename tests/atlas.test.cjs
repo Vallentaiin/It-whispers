@@ -4,7 +4,9 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const vm = require('node:vm');
 const source = name => readFileSync(join(__dirname, '..', name), 'utf8');
-const { World, Atlas } = vm.runInNewContext(source('world.js') + '\n' + source('atlas.js') + '\n;({ World, Atlas })');
+const { World, Atlas, Coalitions } = vm.runInNewContext(
+  ['world.js', 'atlas.js', 'coalitions.js'].map(source).join('\n') + '\n;({ World, Atlas, Coalitions })',
+);
 const { people, harbors } = Atlas;
 
 test('Каждая сумма шести кубиков ведёт к статье, жителям и существующим ссылкам', () => {
@@ -36,4 +38,35 @@ test('Категории и места встреч сохраняют разн�
   assert.ok(roana.anywhere && roana.tags.includes('археология'));
   assert.ok(harbors['Пенллн'].featured.includes(roana.name));
   assert.ok(!harbors['Глокрр'].featured.includes(roana.name));
+});
+
+test('Оплоты коалиций согласованы с маршрутом и не дублируют друг друга', () => {
+  const all = Object.values(Coalitions);
+  assert.equal(all.length, 24);
+  assert.equal(new Set(all.map(g => g.anchor)).size, all.length);
+  assert.equal(all.filter(g => !g.bases.length).length, 8);
+  for (const [id, g] of Object.entries(Coalitions)) {
+    for (const related of g.related || []) {
+      assert.notEqual(id, related);
+      assert.ok(Object.hasOwn(Coalitions, related), id + ' → ' + related);
+    }
+  }
+  for (const { name } of World.ports) {
+    assert.equal(all.filter(g => g.bases.includes(name)).length, 1, name);
+  }
+  assert.ok(Coalitions.ministry.bases.includes('Глокрр'));
+  assert.ok(Coalitions.cabinet.bases.includes('Квинф'));
+  assert.ok(Coalitions.pact.bases.includes('Костегрыз'));
+  assert.ok(!World.ports.some(p => p.name === 'Костегрыз'));
+});
+
+test('Отдельно отмечены нынешние и прежние связи персонажей с организациями', () => {
+  const linked = people.filter(p => p.group);
+  assert.equal(linked.length, 44);
+  for (const p of linked) assert.ok(Object.hasOwn(Coalitions, p.group), p.name);
+  assert.equal(linked.find(p => p.name === 'Роана Ауэра').group, 'cabinet');
+  const former = linked.find(p => p.name === 'Мэйли Ффллнг');
+  assert.equal(former.group, 'witnesses');
+  assert.ok(former.former);
+  assert.ok(!people.find(p => p.name === 'Тунку Ватоко').group);
 });
