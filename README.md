@@ -52,7 +52,7 @@
 
 ## Материалы и проверка
 
-Исходная игра «Оно шепчет (mini)» и мир «Укрытого моря» — Ex Nihilum Publishing. Это неофициальная адаптация. Тексты статей взяты из материалов мира по ссылкам ниже. Рисунки, краткие игровые подсказки и сюжетные примеры для раздела о масштабе созданы для этой версии.
+Исходная игра «Оно шепчет (mini)» и мир «Укрытого моря» — Ex Nihilum Publishing. Это неофициальная адаптация. Шесть подсказок на полях блокнота взяты из правил игры. Тексты статей взяты из материалов мира по ссылкам ниже. Рисунки и сюжетные примеры для раздела о масштабе созданы для этой версии.
 
 - [Мир игры](https://ukrytoemore.ru/) и [энциклопедия](https://wiki.ukrytoemore.ru/)
 - [Порты и гавани](https://spaceli.io/lbyF4aeGP6sQPsKgz0XI/s/-OfLpqHAtmHSS8NdPrR8/p/1keHQDtHrur43bmsC_IoW_s-kQUwargiPBIguz26SkkY#h.ujxm8he1na7k) и [популярные порты](https://spaceli.io/lbyF4aeGP6sQPsKgz0XI/s/-OfLpqHAtmHSS8NdPrR8/p/12ct5DX9ugF7ALfqSy-u6eEGDBNt_LSKLax7_N-3km3Y#h.ujxm8he1na7k)
