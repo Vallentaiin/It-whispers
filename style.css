@@ -257,16 +257,9 @@ main {
     inset 0 0 7px #9fbdff99;
   border: 1px solid #111737;
 }
-.side svg {
-  width: 77%;
-  margin: -18% 0 0 -12%;
-}
-.side em {
-  position: absolute;
-  bottom: 2%;
-  right: 7%;
-  font-size: 0.58em;
-  font-style: normal;
+.side > svg {
+  width: 87%;
+  height: 87%;
 }
 .rolling #dice {
   pointer-events: none;
@@ -1282,6 +1275,12 @@ nav button.current {
     width: 69%;
     max-width: 100%;
   }
+  #small {
+    padding-left: 6px;
+  }
+  #large {
+    padding-right: 6px;
+  }
   .pack {
     border-width: 1px;
   }
@@ -1386,6 +1385,9 @@ nav button.current {
   }
   .info-sub {
     font-size: 12px;
+  }
+  .info-sub .icon {
+    display: none;
   }
   footer {
     margin-top: 100px;

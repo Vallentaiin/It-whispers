@@ -117,7 +117,7 @@ const TableArt = (() => {
           i,
         ) => `<span class="die" style="--tilt:${[-12, 8, -5, 13, -10, 6][i]}deg;--lift:${[3, -4, 4, -3, 3, -2][i]}px">
       <span class="cube" style="transform:rotateX(-16deg) rotateY(-17deg) ${rotations[value - 1]}">
-      ${[1, 2, 3, 4, 5, 6].map((n, k) => `<span class="side" style="transform:${rotations[k].replace(/-?90/, (x) => -Number(x))} translateZ(calc(var(--D) / 2 - .3px))">${n === 6 ? motif(ship) + '<em>6</em>' : n}</span>`).join('')}
+      ${[1, 2, 3, 4, 5, 6].map((n, k) => `<span class="side" style="transform:${rotations[k].replace(/-?90/, (x) => -Number(x))} translateZ(calc(var(--D) / 2 - .3px))">${n === 6 ? motif(ship) : n}</span>`).join('')}
       </span></span>`,
       )
       .join('');
