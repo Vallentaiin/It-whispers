@@ -23,6 +23,12 @@ function createDirectory({ ports, modal, safe, btn, dialog, coalitions, sources,
   const alignments = `<details><summary>Как читать приверженность</summary>
     <p>Порядочность (+пор) означает верность общим правилам, нигилизм (+ни) ставит выше них личную волю.
     Непосредственность (+неп) означает привычку действовать лично, манипулятивность (+ман) — склонность добиваться своего чужими руками.</p></details>`;
+  function motives(blocks) {
+    return blocks.map(({ title, items }) =>
+      `<section class="motives"><h3>${safe(title)}</h3><ul>${items.map(item =>
+        `<li>${safe(item)}</li>`).join('')}</ul></section>`
+    ).join('');
+  }
   function link(p, suffix = '') {
     return `<button class="person-link" data-do="person" data-id="${p.id}">${p.name}${suffix}</button>`;
   }
@@ -111,8 +117,7 @@ function createDirectory({ ports, modal, safe, btn, dialog, coalitions, sources,
       <dl class="facts">${fields.filter(([,v])=>v).map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
       <div class="chips">${p.tags.map(t=>`<button class="person-link" data-do="tagLink" data-id="${safe(t)}"># ${t}</button>`).join('')}</div>
       ${p.bio.map(t=>`<p>${t}</p>`).join('')}
-      ${p.yes ? `<h3>Чего хочет</h3><p>${p.yes}</p><h3>Чего избегает</h3><p>${p.no}</p>
-        ${alignments}`:''}
+      ${p.motives ? motives(p.motives) + alignments : ''}
       <p class="sources">${p.category===local?source(0,'Местные жители'):source(1,'Персонажи')}</p>`, 'detail');
   }
   function open(filter = {}) {
@@ -192,8 +197,7 @@ function createDirectory({ ports, modal, safe, btn, dialog, coalitions, sources,
       </dl>
       <div class="chips">${g.tags.map(t => `<button class="person-link" data-do="groupTag" data-id="${safe(t)}"># ${t}</button>`).join('')}</div>
       ${g.story.map(t => `<p>${t}</p>`).join('')}
-      <h3>К чему стремятся</h3><p>${g.goals}</p>
-      <h3>Чего избегают</h3><p>${g.risks}</p>
+      ${motives(g.motives)}
       ${g.contacts.length ? `<h3>Связанные персонажи</h3><div class="chips">${g.contacts.map(p =>
         link(p, p.former ? ' (ранее)' : '')).join('')}</div>` : ''}
       ${g.related?.length ? `<h3>См. также</h3><p>${g.related.map(groupLink).join(' · ')}</p>` : ''}

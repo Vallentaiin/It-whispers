@@ -29,6 +29,31 @@
   --red: #862d25;
   --D: clamp(34px, min(4.1vw, 6.1svh), 72px);
   color-scheme: light;
+  --cursor-rest: default;
+  --cursor-link: pointer;
+  --cursor-text: text;
+  --cursor-scroll: ns-resize;
+  cursor: var(--cursor-rest);
+}
+@media (any-pointer: fine) and (forced-colors: none) {
+  :root {
+    --cursor-rest: url(assets/cursors/compass.svg) 2 2, default;
+    --cursor-link: url(assets/cursors/beacon.svg) 2 2, pointer;
+    --cursor-text: url(assets/cursors/ink.svg) 7 12, text;
+    --cursor-scroll: url(assets/cursors/scroll.svg) 11 16, ns-resize;
+  }
+}
+dialog, dialog::backdrop {
+  cursor: var(--cursor-rest, default);
+}
+button, a[href], summary, select, .exclude, input[type="checkbox"] {
+  cursor: var(--cursor-link);
+}
+textarea, input[type="search"] {
+  cursor: var(--cursor-text);
+}
+button:disabled, input:disabled, .exclude:has(:disabled) {
+  cursor: var(--cursor-rest);
 }
 body {
   margin: 0;
@@ -46,7 +71,6 @@ textarea {
   color: inherit;
 }
 button {
-  cursor: pointer;
   background: none;
   border: 0;
   padding: 0;
@@ -56,9 +80,6 @@ button {
     transform 0.2s,
     color 0.2s,
     background-color 0.2s;
-}
-button:disabled {
-  cursor: default;
 }
 button:not(:disabled):hover {
   filter: brightness(1.13);
@@ -568,6 +589,12 @@ s {
       width: 14px;
       height: 14px;
     }
+    :is(html, dialog, .ruled)::-webkit-scrollbar,
+    :is(html, dialog, .ruled)::-webkit-scrollbar-track,
+    :is(html, dialog, .ruled)::-webkit-scrollbar-track-piece,
+    :is(html, dialog, .ruled)::-webkit-scrollbar-thumb {
+      cursor: var(--cursor-scroll);
+    }
     :is(html, dialog, .ruled)::-webkit-scrollbar-button {
       display: none;
     }
@@ -986,6 +1013,16 @@ body:has(dialog[open]) {
 .content li {
   margin: 0.75em 0;
 }
+.motives ul {
+  padding-inline-start: 1.25em;
+  margin: .55em 0 1.1em;
+}
+.motives li {
+  margin: .3em 0;
+  padding-inline-start: .25em;
+  overflow-wrap: anywhere;
+}
+.motives li::marker { color: #96612e; }
 .content h3 {
   margin-top: 0.8em;
   color: #772a21;
@@ -1447,7 +1484,7 @@ nav button.current {
   }
 }
 .game-files {display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.45em 1.2em;margin-bottom:1em;font-size:.95em;}
-.exclude {display:inline-flex;align-items:center;gap:.4em;font:16px Cond;cursor:pointer;margin:.55em 0;color:#315457;}
+.exclude {display:inline-flex;align-items:center;gap:.4em;font:16px Cond;margin:.55em 0;color:#315457;}
 .exclude:has(:disabled) {opacity:.55;}
 .exclude input {accent-color:#205357;width:1em;height:1em;}
 .filters {

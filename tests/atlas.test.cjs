@@ -30,7 +30,7 @@ test('Категории и места встреч сохраняют разн�
     if (person.category === 'Местные') {
       for (const port of person.places) assert.ok(Object.hasOwn(harbors, port), person.name);
     } else {
-      assert.ok(person.yes && person.no, person.name);
+      assert.ok(person.motives, person.name);
     }
   }
   assert.deepEqual(counts, { 'Пассажиры': 12, 'Контрагенты': 18, 'Крупняк': 7, 'Легенды': 11, 'Местные': 97 });
@@ -38,6 +38,25 @@ test('Категории и места встреч сохраняют разн�
   assert.ok(roana.anywhere && roana.tags.includes('археология'));
   assert.ok(harbors['Пенллн'].featured.includes(roana.name));
   assert.ok(!harbors['Глокрр'].featured.includes(roana.name));
+});
+
+test('У коалиций и персонажей сохранены отдельные авторские списки намерений', () => {
+  const entries = [...Object.values(Coalitions), ...people.filter(p => p.category !== 'Местные')];
+  for (const { name, motives } of entries) {
+    assert.equal(motives.length, 2, name);
+    assert.match(motives[0].title, / (хочет|хотят):?$/, name);
+    assert.match(motives[1].title, / не (хочет|хотят):?$/, name);
+    for (const { items } of motives) {
+      assert.ok(Array.isArray(items) && items.length >= 4, name);
+      assert.ok(items.every(text => typeof text === 'string' && text.trim().length), name);
+    }
+  }
+  const [yes, no] = Coalitions.ministry.motives;
+  assert.equal(yes.items.length, 5);
+  assert.equal(no.items.length, 5);
+  assert.equal(yes.items[2], 'пренебрегать вашими интересами;');
+  assert.equal(no.items.at(-1), 'урезания бюджетов.');
+  assert.equal(people.find(p => p.name === 'Роана Ауэра').motives[1].items.at(-1), 'вести точный учёт затрат.');
 });
 
 test('Оплоты коалиций согласованы с маршрутом и не дублируют друг друга', () => {
