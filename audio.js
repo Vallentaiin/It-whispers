@@ -12,20 +12,37 @@ function createPlayer(key, icon) {
   const packed = typeof recordings !== 'undefined';
   const nativeAudio = !window.AudioContext || (!packed && location.protocol === 'file:');
   const cache = new Map();
-  let context, theme, pending = false;
+  let context, theme, pending = false, waiting = false;
   function show() {
     effects.innerHTML = icon(enabled.sound ? 'sound' : 'mute') + 'Эффекты';
-    music.innerHTML = icon('music') + 'Музыка';
-    for (const button of [music, effects]) {
-      button.setAttribute('aria-pressed', String(enabled[button.id]));
-      button.title = (enabled[button.id] ? 'Выключить ' : 'Включить ') + button.textContent.toLowerCase();
+    music.innerHTML = icon(waiting ? 'play' : 'music') + 'Музыка';
+    effects.setAttribute('aria-pressed', String(enabled.sound));
+    effects.title = enabled.sound ? 'Выключить эффекты' : 'Включить эффекты';
+    music.setAttribute('aria-pressed', String(enabled.music));
+    music.title = waiting ? 'Запустить музыку' : enabled.music ? 'Выключить музыку' : 'Включить музыку';
+    music.setAttribute('aria-label', waiting ? music.title : 'Музыка');
+  }
+  // В режиме ожидания кнопка с треугольником тоже запускает тему.
+  function onGesture(event) {
+    if (event.repeat || music.contains(event.target)) return;
+    if (event.type === 'click' && event.target.closest?.('button[data-do]')) return;
+    handle();
+  }
+  function waitForGesture(value) {
+    if (waiting === value) return;
+    waiting = value;
+    for (const type of ['click', 'touchend', 'keydown']) {
+      if (waiting) document.addEventListener(type, onGesture, { passive: true });
+      else document.removeEventListener(type, onGesture);
     }
+    show();
   }
   function toggle(id) {
     enabled[id] = !enabled[id];
     try {
+      // В старых сохранениях .mute задавал оба канала. Сохраняем музыку отдельно до изменения .mute.
+      if (id === 'music' || read('.music') === null) localStorage.setItem(key + '.music', String(enabled.music));
       if (id === 'sound') localStorage.setItem(key + '.mute', String(!enabled.sound));
-      else localStorage.setItem(key + '.music', String(enabled.music));
     } catch {}
     show();
   }
@@ -58,33 +75,44 @@ function createPlayer(key, icon) {
     return source;
   }
   function stopTheme() {
-    if (theme) {
-      if (nativeAudio) theme.pause();
-      else theme.stop();
-    }
+    waitForGesture(false);
+    if (nativeAudio) cache.get('tide')?.pause();
+    else theme?.stop();
     theme = undefined;
   }
   function interact(action, drawn) {
-    if (action === 'music' || action === 'sound') toggle(action);
-    if (!enabled.music) stopTheme();
+    if (action === 'sound' || (action === 'music' && !waiting)) toggle(action);
+    if (!enabled.music && (theme || pending || waiting)) stopTheme();
     if (!nativeAudio && (enabled.music || enabled.sound)) {
-      context ??= new AudioContext();
-      if (context.state === 'suspended') context.resume().catch(() => {});
+      if (!context) {
+        context = new AudioContext();
+        context.onstatechange = () => waitForGesture(enabled.music && context.state === 'suspended');
+      }
+      if (context.state === 'suspended') {
+        waitForGesture(enabled.music);
+        context.resume().catch(() => {});
+      }
     }
     if (enabled.music && !theme && !pending) {
       pending = true;
       play('tide', 0.24, true).then(clip => {
         theme = clip;
         if (!enabled.music) stopTheme();
-      }).catch(() => { cache.delete('tide'); }).finally(() => { pending = false; });
+        else if (nativeAudio) waitForGesture(false);
+      }).catch(error => {
+        if (error.name === 'NotAllowedError') waitForGesture(enabled.music);
+        else cache.delete('tide');
+      }).finally(() => { pending = false; });
     }
     if (!enabled.sound) return;
     const cue = action === 'roll' || action === 'doom' ? 'dice' :
       action === 'large' ? 'cards1' : action === 'small' ? 'cards' + drawn : null;
     if (cue) play(cue, cue === 'dice' ? 0.58 : 0.72).catch(() => cache.delete(cue));
   }
-  show();
-  return (action, drawn) => {
+  function handle(action, drawn) {
     try { interact(action, drawn); } catch { /* Партия доступна и без аудиоустройства. */ }
-  };
+  }
+  show();
+  if (enabled.music) handle();
+  return handle;
 }
