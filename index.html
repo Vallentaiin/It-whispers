@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#16182c">
+  <title>Оно шепчет · Укрытое море</title>
+  <link rel="icon" href="assets/eye.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="world.js"></script>
+  <script defer src="game.js"></script>
+  <script defer src="table.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div id="table">
+    <header>
+      <button class="tool" data-do="journal" aria-label="Дневник и сохранения"><i data-icon="pen"></i><span>Дневник</span></button>
+      <div class="brand"><div class="ornament">Укрытое море</div><h1>Оно шепчет</h1></div>
+      <button class="tool" data-do="ency" aria-label="Энциклопедия"><i data-icon="book"></i><span>Энциклопедия</span></button>
+    </header>
+    <main>
+      <div class="sky"><button id="dice" aria-label="Бросить шесть кубиков" data-do="roll"></button><output id="sum"></output></div>
+      <aside class="left"><div id="small"></div><div id="meter"></div></aside>
+      <section id="book" aria-label="Записная книжка"><div id="spread"></div></section>
+      <aside class="right"><div id="large"></div><div id="info"></div></aside>
+    </main>
+    <footer><button data-do="how"><i data-icon="help"></i> Как играть</button><span id="status" role="status"></span><button data-do="sound" id="sound" aria-label="Звук"></button></footer>
+  </div>
+  <dialog id="dialog" aria-labelledby="modalTitle"></dialog>
+  <input hidden type="file" id="load" accept=".json,application/json">
+  <div id="print"></div>
+  <noscript>Для игры включите JavaScript в браузере.</noscript>
+</body>
+</html>
