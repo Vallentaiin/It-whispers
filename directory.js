@@ -23,10 +23,15 @@ function createDirectory({ ports, modal, safe, btn, dialog, coalitions, sources,
   const alignments = `<details><summary>Как читать приверженность</summary>
     <p>Порядочность (+пор) означает верность общим правилам, нигилизм (+ни) ставит выше них личную волю.
     Непосредственность (+неп) означает привычку действовать лично, манипулятивность (+ман) — склонность добиваться своего чужими руками.</p></details>`;
+  function description(paragraphs) {
+    return `<div class="description">${paragraphs.map(text => `<p>${safe(text)}</p>`).join('')}</div>`;
+  }
+  function list(items) {
+    return `<ul>${items.map(text => `<li>${safe(text)}</li>`).join('')}</ul>`;
+  }
   function motives(blocks) {
     return blocks.map(({ title, items }) =>
-      `<section class="motives"><h3>${safe(title)}</h3><ul>${items.map(item =>
-        `<li>${safe(item)}</li>`).join('')}</ul></section>`
+      `<section class="motives"><h3>${safe(title)}</h3>${list(items)}</section>`
     ).join('');
   }
   function link(p, suffix = '') {
@@ -40,9 +45,9 @@ function createDirectory({ ports, modal, safe, btn, dialog, coalitions, sources,
     const contacts = peopleAt(n.name);
     const group = (title, items) => items.length ?
       `<h3>${title}</h3><div class="chips">${items.map(p => link(p)).join('')}</div>` : '';
-    return `<h3>${a.heading}</h3>${a.paragraphs.map(t=>`<p>${t}</p>`).join('')}
+    return `<h3>${safe(a.heading)}</h3>${description(a.paragraphs)}
+      <section class="sights"><h3>Достопримечательности:</h3>${list(a.sights)}</section>
       <p class="sample">Влияние в порту — ${groupLink(control.get(n.name))}</p>
-      <h3>Достопримечательности</h3><ul>${a.sights.map(t=>`<li>${t}</li>`).join('')}</ul>
       <h3>Слухи у причала</h3><p>${n.rumor}</p>
       ${group('Местные жители',contacts.filter(p=>p.category===local))}
       ${group('Порт назван в досье',contacts.filter(p=>p.category!==local && p.places.includes(n.name)))}
@@ -81,7 +86,7 @@ function createDirectory({ ports, modal, safe, btn, dialog, coalitions, sources,
         if (!batch.length) return '';
         return `<h3>${c} · ${batch.length}</h3><div class="people-grid">${batch.map(p => `
           <button data-do="person" data-id="${p.id}" class="person">
-            <b>${p.name} ↗</b><span>${p.headline}</span><small>${p.category===local ? p.places[0] : p.tags.join(' · ')}${group(p)}</small>
+            <b>${p.name} ↗</b><span>${safe(p.headline)}</span><small>${p.category===local ? p.places[0] : p.tags.join(' · ')}${group(p)}</small>
           </button>`).join('')}</div>`;
       }).join('') : '<p>По этим условиям никого не нашлось.</p>');
   }
@@ -113,10 +118,11 @@ function createDirectory({ ports, modal, safe, btn, dialog, coalitions, sources,
     const fields = [['Этнос',p.ethnic],['Идентичность',p.pronouns],['Места',p.places.map(location).join(', ')],
       ['Статьи портов',extra.map(location).join(', ')],['Приверженность',p.values],
       ['Связи',p.group ? groupLink(p.group) + (p.former ? ' (ранее)' : '') : '']];
-    modal(p.name,`<div class="counts">${back || btn('people','← К списку','','text-btn')}${p.category}</div><h3>${p.headline}</h3>
+    modal(p.name,`<div class="counts">${back || btn('people','← К списку','','text-btn')}${p.category}</div>
+      ${p.category === local ? '' : `<h3>${safe(p.headline)}</h3>`}
       <dl class="facts">${fields.filter(([,v])=>v).map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
       <div class="chips">${p.tags.map(t=>`<button class="person-link" data-do="tagLink" data-id="${safe(t)}"># ${t}</button>`).join('')}</div>
-      ${p.bio.map(t=>`<p>${t}</p>`).join('')}
+      ${description(p.bio)}
       ${p.motives ? motives(p.motives) + alignments : ''}
       <p class="sources">${p.category===local?source(0,'Местные жители'):source(1,'Персонажи')}</p>`, 'detail');
   }
@@ -163,7 +169,7 @@ function createDirectory({ ports, modal, safe, btn, dialog, coalitions, sources,
       if (!batch.length) return '';
       return `<h3>${name} · ${batch.length}</h3><div class="people-grid">${batch.map(g =>
         `<button class="person coalition" data-do="group" data-id="${g.id}">
-          <b>${g.name} ↗</b><span>${g.headline}</span><small>${g.tags.join(' · ')}</small></button>`
+          <b>${g.name} ↗</b><span>${safe(g.headline)}</span><small>${g.tags.join(' · ')}</small></button>`
       ).join('')}</div>`;
     }).join('') || '<p>По этим условиям организаций не нашлось.</p>';
   }
@@ -187,16 +193,16 @@ function createDirectory({ ports, modal, safe, btn, dialog, coalitions, sources,
     });
     modal(g.name,`
       <div class="counts">${back || home}<span>Вики · 3.3</span></div>
-      <h3>${g.headline}</h3>
+      <h3>${safe(g.headline)}</h3>
       ${g.alias && !g.name.includes(g.alias) ? `<p class="sample">${g.alias}</p>` : ''}
-      ${g.motto ? `<p class="motto">${g.motto}</p>` : ''}
+      <p class="motto">${safe(g.motto)}</p>
       <dl class="facts">
         <dt>Область</dt><dd>${g.area}</dd>
         <dt>Оплоты</dt><dd>${bases.join(', ') || 'Нет постоянного оплота'}</dd>
         <dt>Приверженность</dt><dd>${g.values}</dd>
       </dl>
       <div class="chips">${g.tags.map(t => `<button class="person-link" data-do="groupTag" data-id="${safe(t)}"># ${t}</button>`).join('')}</div>
-      ${g.story.map(t => `<p>${t}</p>`).join('')}
+      ${description(g.story)}
       ${motives(g.motives)}
       ${g.contacts.length ? `<h3>Связанные персонажи</h3><div class="chips">${g.contacts.map(p =>
         link(p, p.former ? ' (ранее)' : '')).join('')}</div>` : ''}

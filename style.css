@@ -1013,16 +1013,23 @@ body:has(dialog[open]) {
 .content li {
   margin: 0.75em 0;
 }
-.motives ul {
+.article .description p {
+  line-height: 1.5;
+  margin: .85em 0;
+  white-space: pre-wrap;
+}
+.article .content {
+  overflow-wrap: anywhere;
+}
+.article :is(.motives, .sights) ul {
   padding-inline-start: 1.25em;
   margin: .55em 0 1.1em;
 }
-.motives li {
+.article :is(.motives, .sights) li {
   margin: .3em 0;
   padding-inline-start: .25em;
-  overflow-wrap: anywhere;
 }
-.motives li::marker { color: #96612e; }
+.article li::marker { color: #96612e; }
 .content h3 {
   margin-top: 0.8em;
   color: #772a21;

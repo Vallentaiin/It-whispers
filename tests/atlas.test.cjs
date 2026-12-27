@@ -40,6 +40,23 @@ test('Категории и места встреч сохраняют разн�
   assert.ok(!harbors['Глокрр'].featured.includes(roana.name));
 });
 
+test('Полные статьи сохраняют вступления, последние абзацы и детали из обоих справочников портов', () => {
+  const glokr = harbors['Глокрр'];
+  assert.equal(glokr.heading, 'Центр машиностроения и судостроения.');
+  assert.match(glokr.paragraphs.at(-1), /бурлящий котёл социального напряжения\.$/);
+  assert.match(harbors['Квинф'].paragraphs.at(-1), /^И хотя порт Квинф/);
+  assert.ok(harbors['Сланк'].sights.some(text => text.startsWith('Багровые рифы')));
+  const roana = people.find(p => p.name === 'Роана Ауэра');
+  assert.equal(roana.bio.length, 4);
+  assert.match(roana.bio[1], /информационные лагуны/);
+  assert.match(roana.bio.at(-1), /зашифрованную корреспонденцию\.$/);
+  const local = people.find(p => p.name === 'Абгэл Бррлън');
+  assert.match(local.bio[0], /^Абгэл Бррлън, лидер профсоюза\..*в истории;$/);
+  assert.equal(Coalitions.ministry.story.length, 3);
+  assert.match(Coalitions.ministry.story.at(-1), /хоть сколько-нибудь более прозрачной\.$/);
+  for (const g of Object.values(Coalitions)) assert.match(g.motto, /^Девиз: /, g.name);
+});
+
 test('У коалиций и персонажей сохранены отдельные авторские списки намерений', () => {
   const entries = [...Object.values(Coalitions), ...people.filter(p => p.category !== 'Местные')];
   for (const { name, motives } of entries) {
